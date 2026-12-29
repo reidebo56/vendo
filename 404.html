@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <title>VENDO 404</title>
+    <script src="https://reidejs.github.io/install.js" data-sw=true></script>
+    <script type="module">
+      import $ from "dom"
+      $("span").html(location.pathname.match(/\/([^\/]*$)/)[1])
+      if(history.length>1)
+        $("a").click(()=> history.back())
+      else
+        $("a").href("/vendo/index.html").html("<i-con>home</i-con> Home")
+    </script>
+  </head>
+  <body data-css="bg:#0088cc ds:flex fd:column ov:hidden">
+    <div data-css="mxw:12rem ta:center m:auto cl:#fff">
+      <h1 data-css="m:0 line:1 fw:900 p:0.5rem"><i-con>cart</i-con> Vendo</h1>
+      <p data-css="m:0 line:1">El vendedor <br><span data-css="td:none cl:#fff fw:900"></span> no tiene página registrada</p>
+      <a data-css="bg:#fff cl:#0088cc ds:inline-block p:0.3rem_1rem br:0.3rem mt:1rem td:none shadow:sm"><i-con>reload</i-con> Back</a>
+    </div>
+  </body>
+</html>
