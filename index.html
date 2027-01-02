@@ -1,0 +1,152 @@
+<!DOCTYPE html><html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <title>VENDO</title>
+    <script src="http://localhost:8080/reidedev.github.io/install.js" data-sw=true>
+  </script><script type="module">
+    import $ from "dom"
+    import toast from "toast"
+    import jwk from "jwk"
+    import store from "store"
+    import github from "github"
+    import tyc from "tyc"
+    import jsform from "jsform"
+    import cropi from "cropi"
+    import confirma from "confirma"
+
+    const new_user = true,
+      PRECIO = "500CUP",
+      ADMIN = 56059870,
+      SIZE = 15,
+      main = $('<main data-css="w:100% h:100% ds:flex">', "body"),
+      VS = 'vs-1',
+      data = store(VS),
+      {
+        u: user,
+        t: token
+      } = await jwk({
+        "crv": "P-256",
+        "ext": true,
+        "key_ops": ["verify"],
+        "kty": "EC",
+        "x": "GmrXZGZa-FqAMeKWLggA_C8sl_4PI70NZxAcIdP9ZrE",
+        "y": "9ecwYpx-gyE-vHjiHtrAZL1LYbAvQR8cUHauIIsm6ak"
+      }, devjs.urlParam.u || store('user')) || {};
+
+    if(!user && !new_user)
+      toast(429)
+    else if(!user) {
+      main.html(`<div data-css="m:auto mxw:16rem ta:center">
+      <p data-css="fw:900 fs:2.6rem">Vendo</p>
+      <p data-css="fs:0.6rem w:90% line:1 m:auto bg:#fff3 p:0.3rem br:0.3rem">Tenga en cuenta que es una versión beta la app puede dejar de funcionar sin previo aviso</p>
+      <p data-css="fw:500 fs:0.8rem line:1 p:1rem_0">Realice una transferencia de ${PRECIO} al monedero MiTransfer del <b>${ADMIN}</b> y notifique por SMS con el ID de transferencia para activar la cuenta</p>
+      <button data-css="bg:#fff p:0.4rem bs:none br:0.4rem shadow:sm fw:700">Notificar Pago</button>
+    </div>`).dcss("bg:#0088CC cl:#fff")
+      $("button").click(function () {
+        tyc(["Acepta que la app puede dejar de funcionar sin previo aviso", "La transferencia no se devuelve si deja de funcionar", "Ha realizado el pago para obtener un id de transferencia válido."], () => jsform("", {
+          Transferencia: "number",
+          Movil: "tel"
+        }, function ({
+          transferencia,
+          movil
+        }) {
+          if(!movil || !transferencia)
+            toast("Rellene los campos del formulario")
+          else if(movil.length != 8)
+            toast("Invalid phone")
+          else
+            window.open(`smsto:${ADMIN}?body=${encodeURIComponent(`http://localhost:8080/vendo/?tmw=${transferencia}&movil=${movil}\n\nSolicitud de licencia para DEMO`)}`)
+        }))
+      })
+      /*alert(await github({
+      owner: "devjs",
+      repo: "vendo",
+      token: "",
+      content: "h".repeat(9500000),
+      message: "h",
+      path: "io/i.txt"
+    }))*/
+    } else {
+      main.dcss("flexw:wrap align:start mxw:43rem m:auto p:1.5rem_0.5rem ovy:auto").on("dblclick", async function (e) {
+        e.preventDefault()
+        e.stopPropagation()
+
+        const elm = $(e.target)
+        const tag = elm.tagName
+
+        if(tag === 'IMG') {
+          const src = await cropi(1, 1)
+          src && elm.src(src) && save()
+        } else if(tag === 'SPAN') {
+          const value = elm.text()
+          elm.css({}).attr("contenteditable", "plaintext-only").on('keydown', function (event) {
+            if(event.key === 'Enter') {
+              event.preventDefault()
+              elm[0].blur()
+            }
+          }).on('blur', function () {
+            elm.attr("contenteditable", null).text(elm[0]?.innerText)
+            "" === elm.text().trim() && elm.text(value)
+            save()
+          }, {
+            once: true
+          })[0].focus()
+        }
+      }).on("contextmenu", function (e) {
+        e.preventDefault()
+        e.stopPropagation()
+
+        if($(e.target).attr("contenteditable") || window.getSelection().toString())
+          return;
+        const div = $(e.target).parent('article')
+        if(div)
+          confirma("Eliminar producto", () => {
+            div.remove()
+            toast("Eliminado")
+            save()
+          })
+      })
+
+      function save() {
+        main.find("article").dcss("fs:0.9rem m:0.25% w:clamp(2rem,32.5%,8rem) bs:1px_solid_#dcdcdc50 bg:#0000 ds:flex fd:column items:center p:0.3rem br:0.2rem ta:left ps:relative ov:hidden")
+        main.find("article img").dcss("bg:#0001 bs:1px_solid_#dcdcdc50 w:100% ds:block br:0.4rem mb:0.2rem ratio:1")
+        main.find(".box").dcss("ds:flex fd:column w:100% flex:1 align:start")
+        main.find(".name").dcss("w:100% ww:break-word line:1 fs:0.8em fw:700 ds:block p:0.1rem")
+        main.find(".details").dcss("w:100% ww:break-word line:1 fs:0.6em fw:300 ds:block p:0.1rem cl:#006b7a mb:auto")
+        main.find("[data-price]").dcss("cl:#000 w:100% line:1 p:0.1rem mt:auto br:0.4rem fw:900 fs:1em ls:-0.01em ds:block")
+        main.find("[data-whatsapp]").href("whatsapp://send?phone=" + (user || 'demo'))
+        store(VS, main.html())
+      }
+
+      function add() {
+        if(main.find('article').length >= 60)
+          return toast("Límite de productos alcanzado.")
+        const s = $(`<article data-reveal>
+      <img src="data:image/webp;base64,UklGRq4FAABXRUJQVlA4WAoAAAAwAAAAXwAAXwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBIZAMAAA2Qc21zWjmj0TKGscKSmbFK/kFqqqBMlS5pGUpsmTnpmJmZGXzvojeWjjzS2rNSOEVEQHAkOW6z5NDaZDlqXeQf4H+jNnr++E5VqEFT5tRZAAq0IgIzz6qzM0V8ZiQqQoyjTxdPvmHFsLVxoRA1JkKD0ABpHQERgEKtBRGYeVadlQESn9BERail9V1Hzfyw4WX+WDqzGMWtiaKrsa/ClYUNhGJwqM7OEISwcNDMsxAIZfjcPcfzxqZisalZlklETfXur3MCB6P9q81kt2+rrlz4cWvO42KhSVVhWtvByoRRAHLOp6N5YsT0YpOoAP+yXodF297liHXFJhWGQCRYPm9DjrM2R81VIYjqMMFxr15lxoJCLDEQ0VuJM7MNxxVaywKSkiMuZ0bnKJGByGbs8SEzKpoVBiSNdVFmyO8agzh2GcvirKB1LBi5tNkdfq7K0dtKhQ5KzdlwT/rVNqpwVNp2PzuWLKuukfApCJVr0da4MTtOLV8xqBSC+e/9jXkAby1+dFy/SumJrD2ndHSc6L2gMctJAdUJ1Q6MqtRrIW8zt4BeOXrp/DoBo2ktApDV8w+BK32AJneY/TlZo9CMBB1Kv07pK8wpcZi9OjETh9m3EyuCMKJ7H7gRKsafAR1Kr05pyin5LTCiksCNzMBaV53r8eqUftecaT/BdZu/7ziw/pzYgyvPTul3x9l3whAwQkkH1qcTb91LEEJQ+uExknDESQIxYiUOsz8nbjdkDqxvJ953HYbMxPzrntkzHFi/TjLh7DvBGHHWvVCMOIlD6dHJ2ndYicPs18msq5wEHUq/Tmbd4w1hTFScIRAFbWSVcNZVDEBp56yr4mdv1FoqlcPs00nq1vxDVBvEul3W1pQ/vtZL5cinU2XLt/zxYJCBc+TTqVP0IH9cGBmCUUXV19OMidcHCwfdo1PfNzc4VoenV2pwYH059Yzf7wNOOzBbau1XJa/2AiuePp8iMQF/M/rGr04Cs115NatMaq0AHPSOc8Lyyk5Vb96bY3Z7dGjy0BJEBAQBIDU5CapDLQyMRSEEEo6wqVBLgoG4Jfp6Zxd0RDt5fVj/+upyDaBlghoAhAYQyn6lCQOUhYNEJZTZZ4glbvz2oL2zsic9iRpiAlBAF2LV0WWmFBZGCmBR2TCklOh/jQZWUDggVAAAADAGAJ0BKmAAYAA/DXCuUCwmpCKxyAGAIYlpAACEZQxDQH3YeDNhxW6y5huD5B4fs6c4zR/dOwZnsAAA/uqR//r3//rsn/+2AAF3gAAAfbZx4AAAAA==">
+      <div class="box">
+        <div class="rebaja" style="display:none"></div>
+        <span class="name">Nombre</span>
+        <span class="details">Producto</span>
+        <div data-css="ds:flex items:center gap:0.3rem"><i-con>cart</i-con><span data-price>0</span></div>
+      </div>
+      </article>`).prependTo(main)[0].scrollIntoView({
+          block: "center"
+        })
+        save()
+      }
+
+      if(data) {
+        main.html(data)
+      } else {
+        let a = 1
+        while(a <= 11) {
+          add()
+          a++
+        }
+      }
+      save()
+    }
+   </script>
+  </head>
+  <body data-css="bg:#f0f6fc ds:flex fd:column ov:hidden"></body>
+</html>
